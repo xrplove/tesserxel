@@ -73,6 +73,7 @@ let examples = [
                     { target: "shapes::ditorus", zh: "圆环环", en: "Ditorus" },
                     { target: "shapes::glome", zh: "超球", en: "Glome (Hyphersphere)" },
                     { target: "shapes::spherinders4", zh: "四球柱交集", en: "Quadrispherinder" },
+                    { target: "shapes::duospindles3", zh: "三双圆锥交集", en: "Triduospindle" },
                     { target: "shapes::suzanne3d", zh: "猴头旋转体", en: "Suzanne Rotatoid" }
                 ]
             }
@@ -266,11 +267,35 @@ let examples = [
             { target: "shadertoy::cam", zh: "Shadertoy光追编辑器", en: "Shadertoy: Raytracing" },
         ]
     },
+    {
+        group: "five_dimensional_geometries", zh: "五维几何", en: "5D Geometries",
+        child: [
+            { target: "5d::pentaract", zh: "五维超立方体", en: "5-Cube (Pentaract)" },
+            { target: "5d::demicube", zh: "五维半立方体", en: "5-Demicube" },
+            { target: "5d::five_simplex", zh: "五维单形", en: "5-Simplex" },
+            { target: "5d::five_orthoplex", zh: "五维正轴形", en: "5-Orthoplex" },
+            { target: "5d::octagon_dodecahedron_product", zh: "正八边形 × 正十二面体", en: "Octagon × Dodecahedron" },
+            { target: "5d::octagonal_dodecahedral_tegum", zh: "八边形十二面体棰", en: "Octagonal-dodecahedral tegum" },
+            { target: "5d::decagon_duocone", zh: "双圆锲（10,10-锲）", en: "Duocone (10-10 disphenoid)" },
+            { target: "5d::truncated_pentaract", zh: "截角五维超立方体", en: "Truncated 5-Cube" },
+            { target: "5d::truncated_demicube", zh: "截角五维半立方体", en: "Truncated 5-Demicube" },
+            { target: "5d::truncated_five_simplex", zh: "截角五维单形", en: "Truncated 5-Simplex" },
+            { target: "5d::truncated_five_orthoplex", zh: "截角五维正轴形", en: "Truncated 5-Orthoplex" }
+        ]
+    },
 ];
 const rollToolDesc = {
     "zh": "使用F/H/T/G/R/Y给它在左右前后侧前后施加微小推力，使用鼠标左键发射超球轰击它",
     "en": "Use F/H/T/G/R/Y to give it a small push in left/right/front/back/ana/kata direction. Click left mouse button to fire glomes and hit it"
 }
+const fiveDControlsInfo = {
+    "zh": "<b>控制</b><br>四维相机控制为<b>轨迹球模式</b>。五维球极投影控制：W/S A/D Q/E 空格/左Shift 在四维空间中移动投影点。",
+    "en": "<b>Controls</b><br>The 4D camera uses <b>Trackball mode</b>. Use W/S, A/D, Q/E, and Space/LeftShift to move the projection pole along the four local axes of 4D space."
+};
+const fiveDGeometryInfo = (zh, en) => ({
+    "zh": `${zh}<br>${fiveDControlsInfo.zh}`,
+    "en": `${en}<br>${fiveDControlsInfo.en}`
+});
 // todo: magicCube4D
 let info = {
     nogpu: {
@@ -285,6 +310,50 @@ let info = {
         "zh": "作者暂时未对该示例添加描述。",
         "en": "Sorry, currently there's no description for this example.",
     },
+    "5d::pentaract": fiveDGeometryInfo(
+        "五维超立方体是由10个四维超立方体胞腔围成的五维正多胞体。",
+        "The 5-cube is a regular 5-polytope bounded by 10 tesseract cells."
+    ),
+    "5d::demicube": fiveDGeometryInfo(
+        "五维半立方体由五维超立方体交错删去一半顶点得到，是半正多胞体，由10个正16胞体和16个正5胞体围成。",
+        "The 5-demicube is an alternated 5-cube, formed by removing every other vertex. It is a semiregular polytope bounded by 10 regular 16-cells and 16 regular 5-cells."
+    ),
+    "5d::five_simplex": fiveDGeometryInfo(
+        "五维单形是由6个四维正5胞体围成的五维正多胞体。",
+        "The 5-simplex is a regular 5-polytope bounded by 6 regular 5-cells."
+    ),
+    "5d::five_orthoplex": fiveDGeometryInfo(
+        "五维正轴形是由32个四维正5胞体围成的五维正多胞体。",
+        "The 5-orthoplex is a regular 5-polytope bounded by 32 regular 5-cells."
+    ),
+    "5d::octagon_dodecahedron_product": fiveDGeometryInfo(
+        "正八边形与正十二面体的直积，是一种五维均匀多胞体，由8个十二面体柱和12个5,8-直积形胞腔组成。",
+        "Octagonal-dodecahedral duoprism is a 5-dimensional uniform polytope, bounded by 8 dodecahedral prisms and 12 5-8-duoprism cells."
+    ),
+    "5d::octagonal_dodecahedral_tegum": fiveDGeometryInfo(
+        "将共中心且绝对垂直的正八边形与正十二面体取凸包，得到八边形十二面体棰。",
+        "The octagonal-dodecahedral tegum is the convex hull of a centered octagon and dodecahedron lying in mutually orthogonal subspaces."
+    ),
+    "5d::decagon_duocone": fiveDGeometryInfo(
+        "将原本共中心的绝对垂直的两个正十边形向第五个维度平移后取凸包，得到10,10-锲，它是双圆锲的离散化。",
+        "The 10-10 disphenoid is the convex hull of two initially centered, mutually orthogonal decagons translated apart along the fifth dimension. It is a discrete version of a duocone."
+    ),
+    "5d::truncated_pentaract": fiveDGeometryInfo(
+        "将五维超立方体截角后，在原来的32个顶点处各产生一个四维正5胞体。",
+        "Truncating the 5-cube creates a regular 5-cell at each of its 32 original vertices."
+    ),
+    "5d::truncated_demicube": fiveDGeometryInfo(
+        "将五维半立方体截角后，在原来的16个顶点处各产生一个四维截半5胞体。",
+        "Truncating the 5-demicube creates a rectified 5-cell at each of its 16 original vertices."
+    ),
+    "5d::truncated_five_simplex": fiveDGeometryInfo(
+        "将五维单形截角后，在原来的6个顶点处各产生一个四维正5胞体。",
+        "Truncating the 5-simplex creates a regular 5-cell at each of its 6 original vertices."
+    ),
+    "5d::truncated_five_orthoplex": fiveDGeometryInfo(
+        "将五维正轴形截角后，在原来的10个顶点处各产生一个四维正16胞体。",
+        "Truncating the 5-orthoplex creates a regular 16-cell (4-orthoplex) at each of its 10 original vertices."
+    ),
     "shapes::tiger": {
         "zh": "<b>控制：轨迹球模式</b><br>双圆环是一种旋转体，它由轮胎形状的环面绕平行于轮胎所在大圆的平面轴旋转得到。本例中的双圆环由八面体网格构成，每个八面体网格被分成了5个四面体进行渲染。",
         "en": `<b>Control: Trackball mode</b><br>Tiger(or duotorus) is obtained by rotating a torus surface around an "axis plane" parallel to main circle of torus. In this example, the mesh consists of octahedral grids, each grid is divided into 5 tetrahedrons for rendering. `,
@@ -292,6 +361,10 @@ let info = {
     "shapes::spherinders4": {
         "zh": "<b>控制：轨迹球模式</b><br>四个沿坐标轴排列的等大球柱的交集的球极投影。可切换高亮显示不同的球柱表面。白色框架是辅助定位用的超立方体，其顶点坐标为(±1,±1,±1,±1)。",
         "en": "<b>Control: Trackball mode</b><br>Stereographic projection of the intersection of four equal-sized spherinders aligned with the coordinate axes. Toggle the buttons to highlight different spherinder surfaces. The white frame is a reference tesseract with vertices at (±1,±1,±1,±1).",
+    },
+    "shapes::duospindles3": {
+        "zh": "<b>控制：轨迹球模式</b><br>三个按不同绝对垂直坐标平面配对的等大双圆锥的交集的球极投影。可切换高亮显示不同的双圆锥表面；白色大圆是双圆锥的锥圆。",
+        "en": "<b>Control: Trackball mode</b><br>Stereographic projection of the intersection of three equal-sized duospindles, each formed from a different pairing of orthogonal coordinate planes. Toggle the buttons to highlight the different duospindle surfaces; the white great circles are the cone circles.",
     },
     "instanced_cubes": {
         "zh": "<b>控制：轨迹球模式</b><br>通过实例化渲染加速渲染了4096个超立方体。这些超立方体位置朝向均为随机均匀分布。",

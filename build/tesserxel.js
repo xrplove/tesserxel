@@ -12058,7 +12058,7 @@ span.btn-yellow button{background: #BB7;}
             this._bivec.copy(this._bivecKey);
             this._bivecKey.mulfs(dampFactor);
             if (enabled) {
-                if ((state.enablePointerLock && state.isPointerLocked()) || (state.currentBtn = 0)) {
+                if ((state.enablePointerLock && state.isPointerLocked()) || (state.currentBtn === 0 && !state.enablePointerLock)) {
                     let dx = state.moveX * this.mouseSpeed;
                     let dy = -state.moveY * this.mouseSpeed;
                     this._bivec.xw += dx;

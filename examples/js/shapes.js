@@ -228,9 +228,16 @@ export var torisphere;
     }
     torisphere.load = load;
 })(torisphere || (torisphere = {}));
+function getShapeSceneLanguage(lang) {
+    const requestedLanguage = lang
+        ?? new URLSearchParams(window.location.search).get("lang")
+        ?? (navigator.languages.join(",").includes("zh") ? "zh" : "en");
+    return requestedLanguage.toLowerCase().startsWith("zh") ? "zh" : "en";
+}
 export var spherinders4;
 (function (spherinders4) {
-    async function load() {
+    async function load(lang) {
+        const isEnglish = getShapeSceneLanguage(lang) === "en";
         let fragCode = `
 
         // 轴表与调色板：改这两处即可切换多胞体 / 配色
@@ -319,7 +326,7 @@ export var spherinders4;
         highlightPanel.className = "axes-highlight-panel";
         const highlightLabel = document.createElement("div");
         highlightLabel.style.color = "white";
-        highlightLabel.innerText = new URLSearchParams(window.location.search.slice(1)).has("en")
+        highlightLabel.innerText = isEnglish
             ? "Highlight Spherinders"
             : "高亮球柱";
         highlightPanel.appendChild(highlightLabel);
@@ -333,7 +340,9 @@ export var spherinders4;
             button.innerText = (index + 1).toString();
             button.className = "clickable";
             button.style.color = color;
-            button.setAttribute("aria-label", `Toggle axis ${index + 1} highlight`);
+            button.setAttribute("aria-label", isEnglish
+                ? `Toggle axis ${index + 1} highlight`
+                : `切换第${index + 1}个球柱高亮`);
             button.setAttribute("aria-pressed", (highlightState[index] === 1).toString());
             button.classList.toggle("selected", highlightState[index] === 1);
             button.onclick = () => {
@@ -377,6 +386,166 @@ export var spherinders4;
     }
     spherinders4.load = load;
 })(spherinders4 || (spherinders4 = {}));
+export var duospindles3;
+(function (duospindles3) {
+    async function load(lang) {
+        const isEnglish = getShapeSceneLanguage(lang) === "en";
+        let fragCode = `
+
+        const PALETTE: array<vec4f, 3> = array<vec4f, 3>(
+            vec4f(1.0, 0.3, 0.3, 0.15),   // xy-zw
+            vec4f(0.3, 1.0, 0.3, 0.15),   // xz-yw
+            vec4f(0.3, 0.5, 1.0, 0.15),   // xw-yz
+        );
+
+        @group(1) @binding(0) var<uniform> highlighted: vec4f;
+
+        // 6 个坐标面 (xy, xz, xw, yz, yw, zw) ∩ S³ 的大圆带宽
+        const CIRCLE_THICKNESS: f32 = 0.05;
+
+        // 是否落在 6 个大圆之一附近：
+        // 4 个分量绝对值里最小的两个都 < CIRCLE_THICKNESS 时，
+        // 说明至少有两个坐标接近 0，即位于某个坐标面与 S³ 的交圆上。
+        fn isCoordinateCircle(q: vec4f) -> bool {
+            let s = array<f32, 4>(abs(q.x), abs(q.y), abs(q.z), abs(q.w));
+            var m1: f32 = 1e9;   // 最小
+            var m2: f32 = 1e9;   // 次小
+            for (var i: u32 = 0u; i < 4u; i = i + 1u) {
+                let v = s[i];
+                if (v < m1) {
+                    m2 = m1;
+                    m1 = v;
+                } else if (v < m2) {
+                    m2 = v;
+                }
+            }
+            return m2 < CIRCLE_THICKNESS;
+        }
+
+        // 归一化方向上，与该方向射线交于第 idx 个双锥表面的参数 t
+        // 方程：|(q_ab)|*t + |(q_cd)|*t = 1  =>  t = 1 / (a + b)
+        fn duospindleT(q: vec4f, idx: u32) -> f32 {
+            var a: f32;
+            var b: f32;
+            if (idx == 0u) {
+                // xy - zw
+                a = length(vec2f(q.x, q.y));
+                b = length(vec2f(q.z, q.w));
+            } else if (idx == 1u) {
+                // xz - yw
+                a = length(vec2f(q.x, q.z));
+                b = length(vec2f(q.y, q.w));
+            } else {
+                // xw - yz
+                a = length(vec2f(q.x, q.w));
+                b = length(vec2f(q.y, q.z));
+            }
+            return 1.0 / (a + b);
+        }
+
+        fn duospindleColor(q: vec4f) -> vec4f {
+            var bestT: f32 = 1e9;
+            var bestIdx: u32 = 0u;
+            for (var i: u32 = 0u; i < 3u; i = i + 1u) {
+                let t = duospindleT(q, i);
+                let better = t < bestT;   // 取最小 t = 表面离原点最近
+                bestT = select(bestT, t, better);
+                bestIdx = select(bestIdx, i, better);
+            }
+
+            let c = PALETTE[bestIdx];
+            let isHl = highlighted[bestIdx] > 0.5;
+            return vec4f(c.rgb, select(c.a, 1.0, isHl));
+        }
+
+        @fragment fn main(vary: fInputType) -> @location(0) vec4f {
+            let q = normalize(vary.uvw);
+            // 6 个大圆优先显示为白色骨架
+            if (isCoordinateCircle(q)) {
+                return vec4f(1.0, 1.0, 1.0, 1.0);
+            }
+            return duospindleColor(q);
+        }`;
+        const mesh = tesserxel.mesh.tetra.glome(1.5, 32, 32, 16);
+        mesh.setUVWAsPosition();
+        let app = await new ShapesApp().init(fragCode, mesh);
+        // 高亮 uniform（vec4f，只用到前 3 个分量）
+        const highlightBuffer = app.gpu.device.createBuffer({
+            size: 16,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        const highlightState = new Float32Array([0, 0, 0, 0]);
+        app.gpu.device.queue.writeBuffer(highlightBuffer, 0, highlightState);
+        const highlightBindGroup = app.gpu.device.createBindGroup({
+            layout: app.pipeline.renderPipeline.getBindGroupLayout(1),
+            entries: [{ binding: 0, resource: { buffer: highlightBuffer } }]
+        });
+        // 高亮面板
+        const highlightPanel = document.createElement("div");
+        highlightPanel.className = "axes-highlight-panel";
+        const highlightLabel = document.createElement("div");
+        highlightLabel.style.color = "white";
+        highlightLabel.innerText = isEnglish
+            ? "Highlight Duospindles"
+            : "高亮双圆锥";
+        highlightPanel.appendChild(highlightLabel);
+        const highlightButtons = document.createElement("table");
+        highlightButtons.className = "axes-highlight-controls";
+        highlightPanel.appendChild(highlightButtons);
+        const buttonRow = highlightButtons.insertRow();
+        const orientationColors = ["#f44", "#4c4", "#58f"];
+        const orientationLabels = ["1", "2", "3"];
+        orientationColors.forEach((color, index) => {
+            const button = buttonRow.insertCell();
+            button.innerText = orientationLabels[index];
+            button.className = "clickable";
+            button.style.color = color;
+            button.setAttribute("aria-label", isEnglish
+                ? `Toggle orientation ${orientationLabels[index]} highlight`
+                : `切换第${orientationLabels[index]}组双圆锥高亮`);
+            button.setAttribute("aria-pressed", (highlightState[index] === 1).toString());
+            button.classList.toggle("selected", highlightState[index] === 1);
+            button.onclick = () => {
+                highlightState[index] = highlightState[index] ? 0 : 1;
+                app.gpu.device.queue.writeBuffer(highlightBuffer, 0, highlightState);
+                button.classList.toggle("selected", highlightState[index] === 1);
+                button.setAttribute("aria-pressed", (highlightState[index] === 1).toString());
+            };
+        });
+        const highlightCss = document.createElement("style");
+        highlightCss.textContent = `
+            .axes-highlight-panel {
+                position: fixed;
+                top: 50px;
+                left: 20px;
+                z-index: 9999;
+            }
+            .axes-highlight-controls {
+                border-collapse: collapse;
+                margin-top: 4px;
+            }
+            .axes-highlight-controls td {
+                min-width: 28px;
+                padding: 2px 6px;
+                border: 1px solid grey;
+                text-align: center;
+                font-weight: bold;
+                background: rgba(255, 255, 255, 0.5);
+            }
+            .axes-highlight-controls td.clickable {
+                cursor: pointer;
+            }
+            .axes-highlight-controls td.selected {
+                box-shadow: inset 0 0 0 2px currentColor;
+            }
+        `;
+        document.head.appendChild(highlightCss);
+        document.body.appendChild(highlightPanel);
+        app.retinaController.setOpacity(10.0);
+        app.run([{ group: 1, binding: highlightBindGroup }]);
+    }
+    duospindles3.load = load;
+})(duospindles3 || (duospindles3 = {}));
 export var glome;
 (function (glome) {
     async function load() {
